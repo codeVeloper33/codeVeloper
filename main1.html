@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduNaija — AI Physics Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g: #00c853; --gd: #009624; --gg: rgba(0,200,83,0.12);
+  --bg: #0a0f0d; --s1: #111a14; --s2: #172010; --s3: #1e2a1a;
+  --bd: #1e2e1e; --tx: #e8f5e9; --mt: #6b8f6b; --wh: #ffffff;
+  --rad: 16px; --err: #ff5252;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);}
+
+/* ── SCREENS ── */
+.screen{display:none;height:100dvh;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* ── SPLASH ── */
+#splash{align-items:center;justify-content:center;gap:0;background:var(--bg);position:relative;overflow:hidden;}
+#splash::before{content:'';position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(0,200,83,0.15) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-60%);pointer-events:none;}
+.splash-logo{width:80px;height:80px;background:linear-gradient(135deg,var(--g),var(--gd));border-radius:24px;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:800;font-size:28px;color:#000;box-shadow:0 0 60px rgba(0,200,83,0.3);animation:popIn 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes popIn{from{opacity:0;transform:scale(0.5)}to{opacity:1;transform:scale(1)}}
+.splash-title{font-family:'Sora',sans-serif;font-weight:800;font-size:32px;color:var(--wh);margin-top:20px;animation:fadeUp 0.5s 0.2s both ease;}
+.splash-sub{font-size:14px;color:var(--mt);margin-top:8px;animation:fadeUp 0.5s 0.3s both ease;}
+.splash-btns{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;margin-top:40px;animation:fadeUp 0.5s 0.4s both ease;}
+.btn-primary{background:var(--g);border:none;border-radius:14px;padding:15px;font-family:'Sora',sans-serif;font-weight:700;font-size:16px;color:#000;cursor:pointer;transition:all 0.2s;}
+.btn-primary:hover{background:var(--gd);color:var(--wh);}
+.btn-secondary{background:transparent;border:1.5px solid var(--bd);border-radius:14px;padding:14px;font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--tx);cursor:pointer;transition:all 0.2s;}
+.btn-secondary:hover{border-color:var(--g);color:var(--g);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── AUTH SCREENS ── */
+#loginScreen,#registerScreen{background:var(--bg);}
+.auth-inner{flex:1;display:flex;flex-direction:column;padding:28px 24px;overflow-y:auto;}
+.auth-back{background:none;border:none;color:var(--mt);font-size:14px;cursor:pointer;text-align:left;margin-bottom:24px;display:flex;align-items:center;gap:6px;font-family:'DM Sans',sans-serif;}
+.auth-back:hover{color:var(--g);}
+.auth-logo{width:48px;height:48px;background:var(--g);border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:800;font-size:18px;color:#000;margin-bottom:20px;}
+.auth-title{font-family:'Sora',sans-serif;font-weight:800;font-size:24px;color:var(--wh);margin-bottom:6px;}
+.auth-sub{font-size:13px;color:var(--mt);margin-bottom:30px;line-height:1.6;}
+.form-group{margin-bottom:16px;}
+.form-label{font-size:12px;font-family:'Sora',sans-serif;font-weight:600;color:var(--mt);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;display:block;}
+.form-input{width:100%;background:var(--s1);border:1.5px solid var(--bd);border-radius:12px;padding:13px 15px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color 0.2s;}
+.form-input:focus{border-color:var(--g);}
+.form-input::placeholder{color:var(--mt);}
+.form-select{width:100%;background:var(--s1);border:1.5px solid var(--bd);border-radius:12px;padding:13px 15px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;appearance:none;}
+.form-select:focus{border-color:var(--g);}
+.form-select option{background:var(--s1);}
+.auth-err{background:rgba(255,82,82,0.1);border:1px solid rgba(255,82,82,0.3);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--err);margin-bottom:16px;display:none;}
+.auth-link{text-align:center;font-size:13px;color:var(--mt);margin-top:20px;}
+.auth-link span{color:var(--g);cursor:pointer;font-weight:600;}
+
+/* ── MAIN APP ── */
+#app{background:var(--bg);}
+.app-header{background:var(--s1);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;align-items:center;gap:11px;flex-shrink:0;position:relative;}
+.app-logo{width:36px;height:36px;background:var(--g);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;color:#000;flex-shrink:0;}
+.app-hinfo{flex:1;}
+.app-htitle{font-family:'Sora',sans-serif;font-weight:700;font-size:15px;color:var(--wh);}
+.app-hsub{font-size:11px;color:var(--g);display:flex;align-items:center;gap:4px;}
+.live-dot{width:6px;height:6px;background:var(--g);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.header-actions{display:flex;gap:8px;align-items:center;}
+.icon-btn{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:7px 10px;font-size:12px;cursor:pointer;color:var(--tx);font-family:'Sora',sans-serif;font-weight:600;transition:all 0.2s;}
+.icon-btn:hover{background:var(--gg);color:var(--g);border-color:var(--g);}
+
+/* topic panel */
+.topic-panel{position:absolute;top:100%;right:8px;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:6px;width:265px;max-height:290px;overflow-y:auto;z-index:200;display:none;box-shadow:0 12px 40px rgba(0,0,0,0.6);}
+.topic-panel.open{display:block;}
+.topic-panel::-webkit-scrollbar{width:3px;}
+.topic-panel::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px;}
+.tp-head{padding:8px 12px 4px;font-family:'Sora',sans-serif;font-weight:700;font-size:10px;color:var(--mt);text-transform:uppercase;letter-spacing:0.1em;}
+.tp-item{padding:9px 12px;border-radius:9px;cursor:pointer;font-size:12px;color:var(--tx);transition:all 0.15s;display:flex;align-items:center;gap:8px;}
+.tp-item:hover{background:var(--s2);color:var(--g);}
+.tp-num{font-size:10px;color:var(--mt);min-width:16px;}
+
+/* user menu */
+.user-menu{position:absolute;top:100%;right:8px;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:8px;width:220px;z-index:200;display:none;box-shadow:0 12px 40px rgba(0,0,0,0.6);}
+.user-menu.open{display:block;}
+.um-profile{padding:12px;border-bottom:1px solid var(--bd);margin-bottom:6px;}
+.um-name{font-family:'Sora',sans-serif;font-weight:700;font-size:14px;color:var(--wh);}
+.um-email{font-size:11px;color:var(--mt);margin-top:2px;}
+.um-plan{display:inline-block;background:var(--gg);border:1px solid rgba(0,200,83,0.3);border-radius:20px;padding:2px 10px;font-size:10px;color:var(--g);font-family:'Sora',sans-serif;font-weight:600;margin-top:6px;}
+.um-item{padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--tx);transition:all 0.15s;display:flex;align-items:center;gap:9px;}
+.um-item:hover{background:var(--s2);}
+.um-item.danger{color:var(--err);}
+.um-item.danger:hover{background:rgba(255,82,82,0.08);}
+
+/* chat */
+.chat-area{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;}
+.chat-area::-webkit-scrollbar{width:3px;}
+.chat-area::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px;}
+
+/* welcome */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;text-align:center;padding:20px 16px;animation:fadeUp 0.5s ease;}
+.w-icon{width:64px;height:64px;background:linear-gradient(135deg,var(--g),var(--gd));border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 40px rgba(0,200,83,0.25);}
+.w-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;color:var(--wh);line-height:1.3;}
+.w-sub{font-size:13px;color:var(--mt);max-width:260px;line-height:1.6;}
+.w-name{color:var(--g);font-weight:600;}
+.suggestions{display:flex;flex-direction:column;gap:7px;width:100%;max-width:320px;margin-top:4px;}
+.sug{background:var(--s1);border:1px solid var(--bd);border-radius:11px;padding:11px 13px;text-align:left;cursor:pointer;font-size:12px;color:var(--tx);transition:all 0.2s;display:flex;align-items:center;gap:9px;}
+.sug:hover{border-color:var(--g);background:var(--gg);color:var(--wh);}
+
+/* messages */
+.message{display:flex;flex-direction:column;animation:fadeUp 0.3s ease;max-width:88%;}
+.message.user{align-self:flex-end;align-items:flex-end;}
+.message.ai{align-self:flex-start;align-items:flex-start;}
+.bubble{padding:11px 14px;border-radius:16px;font-size:13.5px;line-height:1.65;word-break:break-word;}
+.message.user .bubble{background:var(--g);color:#000;font-weight:500;border-bottom-right-radius:4px;}
+.message.ai .bubble{background:var(--s2);border:1px solid var(--bd);color:var(--tx);border-bottom-left-radius:4px;}
+.ai-label{font-size:10px;color:var(--mt);margin-bottom:4px;display:flex;align-items:center;gap:4px;font-family:'Sora',sans-serif;font-weight:600;}
+.ai-dot{width:5px;height:5px;background:var(--g);border-radius:50%;}
+.topic-badge{background:var(--gg);border:1px solid rgba(0,200,83,0.2);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--g);font-family:'Sora',sans-serif;font-weight:600;text-align:center;align-self:center;}
+
+/* typing */
+.typing{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--s2);border:1px solid var(--bd);border-radius:16px;border-bottom-left-radius:4px;}
+.typing-dots{display:flex;align-items:center;gap:4px;}
+.td{width:7px;height:7px;background:var(--g);border-radius:50%;animation:bounce 1.2s infinite;}
+.td:nth-child(2){animation-delay:0.2s}.td:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+.typing-timer{font-size:11px;color:var(--mt);font-family:'Sora',sans-serif;font-weight:600;letter-spacing:0.03em;border-left:1px solid var(--bd);padding-left:10px;min-width:32px;}
+.typing-timer span{color:var(--g);}
+
+/* input */
+.input-area{background:var(--s1);border-top:1px solid var(--bd);padding:10px 12px;display:flex;align-items:flex-end;gap:9px;flex-shrink:0;}
+.input-wrap{flex:1;background:var(--bg);border:1.5px solid var(--bd);border-radius:13px;display:flex;align-items:flex-end;padding:9px 13px;transition:border-color 0.2s;}
+.input-wrap:focus-within{border-color:var(--g);}
+textarea{flex:1;background:transparent;border:none;outline:none;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:14px;resize:none;max-height:100px;min-height:22px;line-height:1.5;}
+textarea::placeholder{color:var(--mt);}
+.send-btn{width:42px;height:42px;background:var(--g);border:none;border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+.send-btn:hover{background:var(--gd);}
+.send-btn:active{transform:scale(0.95);}
+.send-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* limit banner */
+.limit-banner{background:rgba(255,152,0,0.1);border:1px solid rgba(255,152,0,0.3);border-radius:12px;padding:12px 14px;font-size:12px;color:#ffa726;text-align:center;line-height:1.6;margin:0 14px 10px;}
+.limit-banner strong{font-weight:700;}
+
+/* bubble formatting */
+.bubble strong{color:var(--g);font-weight:700;}
+.bubble .formula{display:block;background:rgba(0,200,83,0.07);border-left:3px solid var(--g);padding:7px 11px;border-radius:0 8px 8px 0;margin:7px 0;font-family:monospace;font-size:12px;color:#a5d6a7;}
+.bubble br+br{display:block;content:'';margin-top:4px;}
+
+/* loading spinner */
+.spinner{width:20px;height:20px;border:2px solid rgba(0,200,83,0.2);border-top-color:var(--g);border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* toast */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:10px 18px;font-size:13px;color:var(--tx);z-index:999;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SPLASH -->
+<div class="screen active" id="splash">
+  <div class="splash-logo">ENJ</div>
+  <div class="splash-title">EduNaija</div>
+  <div class="splash-sub">Your Hidden Facts AI Physics Tutor</div>
+  <div class="splash-btns">
+    <button class="btn-primary" onclick="show('loginScreen')">Login</button>
+    <button class="btn-secondary" onclick="show('registerScreen')">Create Account</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="screen" id="loginScreen">
+  <div class="auth-inner">
+    <button class="auth-back" onclick="show('splash')">← Back</button>
+    <div class="auth-logo">ENJ</div>
+    <div class="auth-title">Welcome back 👋</div>
+    <div class="auth-sub">Login to continue learning Physics</div>
+    <div class="auth-err" id="loginErr"></div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="loginEmail" type="email" placeholder="your@email.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="loginPass" type="password" placeholder="••••••••" />
+    </div>
+    <button class="btn-primary" id="loginBtn" onclick="doLogin()" style="margin-top:8px;">Login →</button>
+    <div class="auth-link">Don't have an account? <span onclick="show('registerScreen')">Register</span></div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div class="screen" id="registerScreen">
+  <div class="auth-inner">
+    <button class="auth-back" onclick="show('splash')">← Back</button>
+    <div class="auth-logo">ENJ</div>
+    <div class="auth-title">Create Account 🎓</div>
+    <div class="auth-sub">Join thousands of Nigerian students acing Physics</div>
+    <div class="auth-err" id="regErr"></div>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="regName" type="text" placeholder="e.g. Chukwuemeka John" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="regEmail" type="email" placeholder="your@email.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Class</label>
+      <select class="form-select" id="regClass">
+        <option value="">Select your class</option>
+        <option>SS1</option><option>SS2</option><option>SS3</option>
+        <option>WAEC Candidate</option><option>NECO Candidate</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="regPass" type="password" placeholder="Min. 6 characters" />
+    </div>
+    <button class="btn-primary" id="regBtn" onclick="doRegister()" style="margin-top:8px;">Create Account →</button>
+    <div class="auth-link">Already have an account? <span onclick="show('loginScreen')">Login</span></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="screen" id="app">
+  <!-- Header -->
+  <div class="app-header">
+    <div class="app-logo">ENJ</div>
+    <div class="app-hinfo">
+      <div class="app-htitle">EduNaija Physics</div>
+      <div class="app-hsub"><span class="live-dot"></span> Hidden Facts AI Tutor</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleTopics()">📚</button>
+      <button class="icon-btn" onclick="toggleUserMenu()" id="userInitialBtn">👤</button>
+    </div>
+
+    <!-- Topic Panel -->
+    <div class="topic-panel" id="topicPanel">
+      <div class="tp-head">Select Topic</div>
+    </div>
+
+    <!-- User Menu -->
+    <div class="user-menu" id="userMenu">
+      <div class="um-profile">
+        <div class="um-name" id="umName">Loading...</div>
+        <div class="um-email" id="umEmail"></div>
+        <div class="um-plan">Free Plan · 20 questions/day</div>
+      </div>
+      <div class="um-item" onclick="clearChat()">🗑️ Clear Chat</div>
+      <div class="um-item danger" onclick="doLogout()">🚪 Logout</div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-area" id="chatArea">
+    <div class="welcome" id="welcome">
+      <div class="w-icon">⚡</div>
+      <div class="w-title">Hello, <span class="w-name" id="wName">Student</span>!</div>
+      <div class="w-sub">Ask me anything from your SSCE Physics syllabus. I answer exactly like Hidden Facts textbook.</div>
+      <div class="suggestions">
+        <div class="sug" onclick="useSug(this)"><span>⚡</span>What is Ohm's Law and its formula?</div>
+        <div class="sug" onclick="useSug(this)"><span>🌊</span>Explain types of waves with examples</div>
+        <div class="sug" onclick="useSug(this)"><span>🍎</span>State Newton's Laws of Motion</div>
+        <div class="sug" onclick="useSug(this)"><span>☢️</span>What is radioactive decay? List the types</div>
+        <div class="sug" onclick="useSug(this)"><span>🔭</span>Explain the difference between mass and weight</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="userInput" placeholder="Ask your Physics question..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    </div>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, setDoc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDEYwt-PEasRR1wznYtKpxUjpGqcite5Ak",
+  authDomain: "edunaija-c1057.firebaseapp.com",
+  projectId: "edunaija-c1057",
+  storageBucket: "edunaija-c1057.firebasestorage.app",
+  messagingSenderId: "907281593754",
+  appId: "1:907281593754:web:568b77a41ffc70a7053623"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Expose globally
+window._auth = auth;
+window._db = db;
+window._fbFns = { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, doc, setDoc, getDoc, updateDoc, increment, collection, getDocs };
+
+// Auth state listener
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    window._user = user;
+    // Load user profile
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists()) {
+        window._profile = snap.data();
+        document.getElementById('umName').textContent = snap.data().name || 'Student';
+        document.getElementById('umEmail').textContent = user.email;
+        document.getElementById('wName').textContent = (snap.data().name || 'Student').split(' ')[0];
+      }
+    } catch(e) {}
+    // Load topics
+    loadTopics();
+    show('app');
+  } else {
+    window._user = null;
+    window._profile = null;
+    show('splash');
+  }
+});
+
+async function loadTopics() {
+  try {
+    const snap = await getDocs(collection(db, "physics_topics"));
+    const topics = [];
+    snap.forEach(d => topics.push(d.data()));
+    topics.sort((a, b) => a.id - b.id);
+    window.allTopics = topics;
+    renderTopics(topics);
+  } catch(e) {
+    window.allTopics = [];
+  }
+}
+
+window.doLogin = async function() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  errEl.style.display = 'none';
+  if (!email || !pass) { showErr(errEl, 'Please fill in all fields'); return; }
+  btn.textContent = 'Logging in...'; btn.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch(e) {
+    btn.textContent = 'Login →'; btn.disabled = false;
+    showErr(errEl, getFriendlyError(e.code));
+  }
+};
+
+window.doRegister = async function() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const cls = document.getElementById('regClass').value;
+  const pass = document.getElementById('regPass').value;
+  const errEl = document.getElementById('regErr');
+  const btn = document.getElementById('regBtn');
+  errEl.style.display = 'none';
+  if (!name||!email||!cls||!pass) { showErr(errEl, 'Please fill in all fields'); return; }
+  if (pass.length < 6) { showErr(errEl, 'Password must be at least 6 characters'); return; }
+  btn.textContent = 'Creating...'; btn.disabled = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await setDoc(doc(db, "users", cred.user.uid), {
+      name, email, class: cls,
+      plan: 'free',
+      questionsToday: 0,
+      lastReset: new Date().toDateString(),
+      createdAt: new Date().toISOString()
+    });
+  } catch(e) {
+    btn.textContent = 'Create Account →'; btn.disabled = false;
+    showErr(errEl, getFriendlyError(e.code));
+  }
+};
+
+window.doLogout = async function() {
+  await signInWithEmailAndPassword; // just close menu
+  await window._fbFns.signOut(auth);
+  window.chatHistory = [];
+  document.getElementById('chatArea').innerHTML = '';
+  document.getElementById('userMenu').classList.remove('open');
+  show('splash');
+};
+
+function showErr(el, msg) {
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function getFriendlyError(code) {
+  const map = {
+    'auth/user-not-found': 'No account found with this email',
+    'auth/wrong-password': 'Incorrect password',
+    'auth/email-already-in-use': 'This email is already registered',
+    'auth/invalid-email': 'Please enter a valid email address',
+    'auth/weak-password': 'Password is too weak',
+    'auth/invalid-credential': 'Incorrect email or password'
+  };
+  return map[code] || 'Something went wrong. Please try again.';
+}
+</script>
+
+<script>
+// ── GROQ KEY ──
+// REPLACE THIS WITH YOUR ACTUAL GROQ KEY
+const GROQ_KEY = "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";
+
+// ── STATE ──
+let currentTopic = null;
+let chatHistory = [];
+let isLoading = false;
+const FREE_LIMIT = 50;
+
+// ── SCREEN MANAGER ──
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+window.show = show;
+
+// ── TOPIC PANEL ──
+function renderTopics(topics) {
+  const panel = document.getElementById('topicPanel');
+  while (panel.children.length > 1) panel.removeChild(panel.lastChild);
+  topics.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'tp-item';
+    el.innerHTML = `<span class="tp-num">${t.id}</span>${t.topic}`;
+    el.onclick = () => selectTopic(t);
+    panel.appendChild(el);
+  });
+}
+
+function toggleTopics() {
+  document.getElementById('topicPanel').classList.toggle('open');
+  document.getElementById('userMenu').classList.remove('open');
+}
+window.toggleTopics = toggleTopics;
+
+function selectTopic(t) {
+  currentTopic = t;
+  document.getElementById('topicPanel').classList.remove('open');
+  const badge = document.createElement('div');
+  badge.className = 'topic-badge';
+  badge.textContent = `📖 ${t.topic}`;
+  document.getElementById('chatArea').appendChild(badge);
+  scrollBottom();
+}
+
+// ── USER MENU ──
+function toggleUserMenu() {
+  document.getElementById('userMenu').classList.toggle('open');
+  document.getElementById('topicPanel').classList.remove('open');
+}
+window.toggleUserMenu = toggleUserMenu;
+
+function clearChat() {
+  chatHistory = [];
+  const area = document.getElementById('chatArea');
+  area.innerHTML = '';
+  // Re-add welcome
+  const w = document.createElement('div');
+  w.className = 'welcome'; w.id = 'welcome';
+  const firstName = (window._profile?.name || 'Student').split(' ')[0];
+  w.innerHTML = `
+    <div class="w-icon">⚡</div>
+    <div class="w-title">Hello, <span class="w-name">${firstName}</span>!</div>
+    <div class="w-sub">Ask me anything from your SSCE Physics syllabus.</div>
+  `;
+  area.appendChild(w);
+  document.getElementById('userMenu').classList.remove('open');
+  showToast('Chat cleared ✓');
+}
+window.clearChat = clearChat;
+
+// Close panels on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('.icon-btn') && !e.target.closest('.topic-panel') && !e.target.closest('.user-menu')) {
+    document.getElementById('topicPanel').classList.remove('open');
+    document.getElementById('userMenu').classList.remove('open');
+  }
+});
+
+// ── CHAT ──
+function useSug(el) {
+  const text = el.textContent.trim().replace(/^\S+\s/, '');
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+window.useSug = useSug;
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+window.handleKey = handleKey;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+window.autoResize = autoResize;
+
+async function checkLimit() {
+  if (!window._user || !window._db) return true;
+  try {
+    const { doc, getDoc, setDoc, updateDoc, increment } = window._fbFns;
+    const ref = doc(window._db, "users", window._user.uid);
+    const snap = await getDoc(ref);
+    const data = snap.data();
+    const today = new Date().toDateString();
+
+    // Reset if new day
+    if (data.lastReset !== today) {
+      await updateDoc(ref, { questionsToday: 0, lastReset: today });
+      window._profile = { ...data, questionsToday: 0, lastReset: today };
+      return true;
+    }
+
+    const count = data.questionsToday || 0;
+    if (data.plan === 'premium') return true;
+    if (count >= FREE_LIMIT) return false;
+    return true;
+  } catch(e) {
+    return true;
+  }
+}
+
+async function incrementCount() {
+  if (!window._user || !window._db) return;
+  try {
+    const { doc, updateDoc, increment } = window._fbFns;
+    await updateDoc(doc(window._db, "users", window._user.uid), {
+      questionsToday: increment(1)
+    });
+  } catch(e) {}
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+
+  if (GROQ_KEY === "YOUR_GROQ_KEY_HERE") {
+    showToast("⚠️ An error occurred. contact the admin for help");
+    return;
+  }
+
+  // Check daily limit
+  const allowed = await checkLimit();
+  if (!allowed) {
+    showLimitBanner();
+    return;
+  }
+
+  // Remove welcome
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  // Remove limit banner if exists
+  const existing = document.getElementById('limitBanner');
+  if (existing) existing.remove();
+
+  addMsg('user', text);
+  input.value = ''; input.style.height = 'auto';
+  chatHistory.push({ role: 'user', content: text });
+
+  const typingEl = addTyping();
+  const reqStart = Date.now();
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  try {
+    const context = getContext(text);
+    const systemPrompt = `You are EduNaija, created by Ezekiel known as code√eloper an AI Physics tutor for Nigerian SSCE/WAEC/NECO students, trained on "Hidden Facts in SSCE Physics" by Otumudia Publishers.
+
+Answer EXACTLY like the Hidden Facts textbook:
+- be friendly when user is greeting you
+- Do not talk about any other subject apart from physics and say something like "I cant generate image , im sorry for that😐 when requested for"
+- Do not give Topic details except asked of. Only tell what youre trained for.
+- Give detailed explanation on the topic mentioned 
+-Give all the formula on that topic 
+- Give direct, concise definitions first
+- Use WAEC/NECO exam format and style
+- State formulas clearly (e.g. V = IR)  
+- At the end of each answer, your creator should be there
+- Give brief worked examples for calculations
+- Use simple English a Nigerian SS student understands
+- For calculations: state formula → substitute values → evaluate
+-Before giving a final answer, perform a Dimensional Analysis check as shown in Hidden Facts in Physics.
+- Be encouraging, soft and polite
+
+${context ? `TEXTBOOK CONTENT FOR THIS TOPIC:\n${context}` : ''}
+Current topic: ${currentTopic ? currentTopic.topic : 'General Physics'}`;
+
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_KEY}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1024,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...chatHistory.slice(-6)
+        ]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) {
+      if (typingEl._stopTimer) typingEl._stopTimer();
+      typingEl.remove();
+      addMsg('ai', `⚠️ ${data.error.message}`);
+    } else {
+      const reply = data.choices[0].message.content;
+      const elapsed = ((Date.now() - reqStart) / 1000).toFixed(1);
+      if (typingEl._stopTimer) typingEl._stopTimer();
+      typingEl.remove();
+      chatHistory.push({ role: 'assistant', content: reply });
+      addMsg('ai', reply, elapsed);
+      await incrementCount();
+    }
+  } catch(err) {
+    if (typingEl._stopTimer) typingEl._stopTimer();
+    typingEl.remove();
+    addMsg('ai', '⚠️ Connection error. Check your internet and try again.');
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  scrollBottom();
+}
+window.sendMessage = sendMessage;
+
+function showLimitBanner() {
+  if (document.getElementById('limitBanner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'limitBanner';
+  banner.className = 'limit-banner';
+  banner.innerHTML = `You've used your <strong>${FREE_LIMIT} free questions</strong> for today. Come back tomorrow or upgrade to Premium for unlimited access! 🚀`;
+  document.getElementById('chatArea').appendChild(banner);
+  scrollBottom();
+}
+
+function getContext(q) {
+  if (!window.allTopics || !window.allTopics.length) return null;
+  const ql = q.toLowerCase();
+  const scored = window.allTopics.map(t => {
+    let score = 0;
+    t.topic.toLowerCase().split(/\s+/).forEach(w => { if (ql.includes(w) && w.length > 3) score += 3; });
+    ql.split(/\s+/).filter(w => w.length > 3).forEach(w => {
+      if ((t.content || '').toLowerCase().slice(0, 2000).includes(w)) score += 1;
+    });
+    return { ...t, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  if (scored[0].score === 0) return null;
+  return `[${scored[0].topic}]\n${(scored[0].content || '').slice(0, 3000)}`;
+}
+
+function addMsg(role, text, responseTime) {
+  const area = document.getElementById('chatArea');
+  const wrap = document.createElement('div');
+  wrap.className = `message ${role}`;
+  if (role === 'ai') {
+    const lbl = document.createElement('div');
+    lbl.className = 'ai-label';
+    const timeTag = responseTime ? ` · <span style="color:var(--g)">${responseTime}s</span>` : '';
+    lbl.innerHTML = `<span class="ai-dot"></span> EduNaija AI${timeTag}`;
+    wrap.appendChild(lbl);
+  }
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = fmt(text);
+  wrap.appendChild(bubble);
+  area.appendChild(wrap);
+  scrollBottom();
+  return wrap;
+}
+
+function fmt(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<span class="formula">$1</span>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
+let _typingInterval = null;
+
+function addTyping() {
+  // Clear any previous timer
+  if (_typingInterval) clearInterval(_typingInterval);
+
+  const area = document.getElementById('chatArea');
+  const wrap = document.createElement('div');
+  wrap.className = 'message ai';
+
+  const lbl = document.createElement('div');
+  lbl.className = 'ai-label';
+  lbl.innerHTML = '<span class="ai-dot"></span> EduNaija AI';
+
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.innerHTML = `
+    <div class="typing-dots">
+      <div class="td"></div><div class="td"></div><div class="td"></div>
+    </div>
+    <div class="typing-timer" id="typingTimer"><span>0.0</span>s</div>
+  `;
+
+  wrap.appendChild(lbl);
+  wrap.appendChild(t);
+  area.appendChild(wrap);
+  scrollBottom();
+
+  // Start live timer
+  const start = Date.now();
+  _typingInterval = setInterval(() => {
+    const el = document.getElementById('typingTimer');
+    if (el) {
+      const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+      el.innerHTML = `<span>${elapsed}</span>s`;
+    }
+  }, 100);
+
+  // Attach stop function to wrap
+  wrap._stopTimer = () => {
+    if (_typingInterval) { clearInterval(_typingInterval); _typingInterval = null; }
+    const el = document.getElementById('typingTimer');
+    if (el) el.style.color = 'var(--g)';
+  };
+
+  return wrap;
+}
+
+function scrollBottom() {
+  const a = document.getElementById('chatArea');
+  a.scrollTop = a.scrollHeight;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+window.showToast = showToast;
+</script>
+</body>
+</html>
+
+
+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
